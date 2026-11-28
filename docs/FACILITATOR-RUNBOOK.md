@@ -12,7 +12,7 @@ Suggested split: **Kadima 2:00–2:25** (AWS infra & architecture) → **Nelson 
 | When | Task | Command |
 |---|---|---|
 | ≥ 90 min before | EKS + ECR up (takes ~20 min) | `make eks-up` |
-| after EKS | GitHub OIDC role + repo variables | `./scripts/github-oidc-setup.sh Ngumonelson123/strathmore-student-aws-community` |
+| after EKS | GitHub OIDC role + repo variables | `./scripts/github-oidc-setup.sh` |
 | after OIDC | Trigger first pipeline run, confirm green + URL works | push a commit / *Run workflow* |
 | | Get public URL, make a **QR code** for the slide | `make use-eks && make eks-url` |
 | | Local cluster warm, v1 deployed | `make use-local && make local-up` |

@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # Let GitHub Actions deploy to AWS with short-lived OIDC credentials (no access keys in GitHub!).
-#   ./scripts/github-oidc-setup.sh <github-owner>/<repo>
+#   ./scripts/github-oidc-setup.sh                 # workshop repo (default)
+#   ./scripts/github-oidc-setup.sh <owner>/<repo>  # your fork
 # Creates: IAM OIDC provider (once per account), an IAM role that only this repo's main
 # branch can assume, ECR push rights, and an EKS access entry limited to one namespace.
 source "$(dirname "$0")/config.sh"
-REPO="${1:?usage: $0 <github-owner>/<repo>}"
+# Defaults to the workshop repo; pass another "<owner>/<repo>" to use a fork.
+REPO="${1:-Ngumonelson123/strathmore-student-aws-community}"
+aws sts get-caller-identity >/dev/null 2>&1 || die "AWS credentials not working - run 'aws configure' first"
+aws eks describe-cluster --name "$EKS_CLUSTER" --region "$AWS_REGION" >/dev/null 2>&1 \
+  || die "EKS cluster '$EKS_CLUSTER' not found in $AWS_REGION. Run 'make eks-up' first (~20 min), then rerun this script."
+echo "  Repo: $REPO   Cluster: $EKS_CLUSTER ($AWS_REGION)"
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 PROVIDER_ARN="arn:aws:iam::$ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"
 
