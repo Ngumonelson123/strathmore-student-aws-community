@@ -19,7 +19,7 @@ from flask import Flask, jsonify, render_template, request
 
 APP_VERSION = os.getenv("APP_VERSION", "v1")
 APP_COLOR = os.getenv("APP_COLOR", "#ff9900")
-APP_MESSAGE = os.getenv("APP_MESSAGE", "Hello, AWS Student Community Day!")
+APP_MESSAGE = os.getenv("APP_MESSAGE", "Hello, AWS Student Community Day 2026!")
 POD_NAME = os.getenv("POD_NAME", socket.gethostname())
 NODE_NAME = os.getenv("NODE_NAME", "local-machine")
 # Show the "stress test" button (set to "false" to hide it, e.g. on a public demo)
