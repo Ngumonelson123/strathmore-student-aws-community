@@ -224,12 +224,12 @@ git push
 ```
 Open GitHub → **Actions** tab → the running workflow.
 
-🗣 SAY *while it runs (~3–4 min), point at each job*:
+🗣 SAY *while it runs (only ~70 s, so keep it tight: ~20 s per job), point at each job as it turns green*:
 > "**1 Test**: the unit tests run. If they fail, nothing ships.
 > **2 Build**: the image is built and smoke-tested.
 > **3 Deploy**: GitHub logs into AWS with **OIDC**. There are no passwords or keys stored in GitHub; AWS issues a 1-hour credential only to this repo's main branch. It pushes the image to **ECR**, tagged with the commit ID, and rolls it out to **EKS** with zero downtime."
 
-👀 EXPECT: 3 green ticks; the phones show **"Hello Strathmore! 👋"** and the version = commit SHA.
+👀 EXPECT: 3 green ticks in ~70 s; ~10 s later the phones show **"Hello Strathmore! 👋"** and the version = commit SHA. Tell the room beforehand: *"keep the page open and watch it change by itself."*
 
 **Step E: autoscale on AWS**
 ⌨️ TYPE
@@ -242,7 +242,7 @@ kubectl -n codetocloud get hpa,pods -w
 🆘 IF STUCK
 | Problem | Do this (calmly: "this is why we have fallbacks") |
 |---|---|
-| Pipeline fails or is slow > 5 min | `./scripts/eks-deploy.sh demo "#2ea44f"`: same steps from my laptop |
+| Pipeline fails or is slow > 3 min | `./scripts/eks-deploy.sh demo "#2ea44f"`: same steps from my laptop |
 | Phones can't load the URL | Show it in your browser; venue Wi-Fi may block it, so use mobile data |
 | `kubectl` to EKS errors / times out | `aws eks update-kubeconfig --name codetocloud --region us-east-1 --alias eks-codetocloud` |
 | Internet is completely down | Stay local: "here's the pipeline I ran this morning" (screenshots in your slides) |
