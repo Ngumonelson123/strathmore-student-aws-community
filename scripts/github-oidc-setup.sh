@@ -17,7 +17,14 @@ else
   ok "created"
 fi
 
-step "2/4  IAM role '$GITHUB_ROLE_NAME' (trusts only $REPO @ main)"
+# Newer GitHub repos use an "immutable" subject (repo:owner@id/name@id). Ask GitHub which one.
+SUB_PREFIX="repo:$REPO"
+if command -v gh >/dev/null && P=$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty' 2>/dev/null) && [ -n "$P" ]; then
+  SUB_PREFIX="$P"
+fi
+echo "  OIDC subject prefix: $SUB_PREFIX"
+
+step "2/4  IAM role '$GITHUB_ROLE_NAME' (trusts only $REPO: main branch + 'eks' environment)"
 TRUST=$(cat <<JSON
 {
   "Version": "2012-10-17",
@@ -28,7 +35,12 @@ TRUST=$(cat <<JSON
     "Condition": {
       "StringEquals": {
         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-        "token.actions.githubusercontent.com:sub": "repo:$REPO:ref:refs/heads/main"
+        "token.actions.githubusercontent.com:sub": [
+          "repo:$REPO:ref:refs/heads/main",
+          "repo:$REPO:environment:eks",
+          "$SUB_PREFIX:ref:refs/heads/main",
+          "$SUB_PREFIX:environment:eks"
+        ]
       }
     }
   }]
