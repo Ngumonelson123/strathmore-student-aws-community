@@ -99,7 +99,7 @@ docker run --rm -p 8000:8081 codetocloud-app:v1
 >
 > While it builds, look at `-p 8000:8081`. The app listens on port **8081 inside** the container. The container is like its own little computer. `-p 8000:8081` opens a door: port **8000 on your laptop** goes to port 8081 inside the box."
 
-👀 **EXPECT**: `Listening at: http://0.0.0.0:8081`. Open **http://localhost:8000**: an orange card, "Served by pod" shows a random ID.
+👀 **EXPECT**: `Listening at: http://0.0.0.0:8081`. ⚠️ **Don't click that link**: it's inside the container. Open **http://localhost:8000**: an orange card, "Served by pod" shows a random ID.
 
 🗣 **AFTER**
 > "Open **localhost:8000**, not 8081. The log says 8081 because that's *inside* the box, remember the door. 🙂
@@ -118,6 +118,7 @@ docker run --rm -p 8000:8081 codetocloud-app:v1
 |---|---|
 | Build is slow / stuck at `pip install` | Wi-Fi. "Let it run, watch my screen meanwhile." |
 | `port is already allocated` on 8000 | "Use `-p 8001:8081` and open localhost:8001." |
+| `ERR_CONNECTION_REFUSED` on `0.0.0.0:8081` | They clicked the link in the log. "That address is *inside* the container. Open **localhost:8000**." |
 | Page doesn't load / "connection refused" | They opened the wrong port or swapped the numbers. "`-p` is **laptop : container**. Open the **left** number, `localhost:8000`. The right number must stay **8081**, where the app listens." |
 | `path "app" not found` | They're inside the `app/` folder. "Type `cd ..` and run it again." Every command runs from the repo root. |
 
