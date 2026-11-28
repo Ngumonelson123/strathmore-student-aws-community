@@ -118,6 +118,7 @@ docker run --rm -p 8000:8080 codetocloud-app:v1
 |---|---|
 | Build is slow / stuck at `pip install` | Wi-Fi. "Let it run, watch my screen meanwhile." |
 | `port is already allocated` on 8000 | "Use `-p 8001:8080` and open localhost:8001." |
+| `path "app" not found` | They're inside the `app/` folder. "Type `cd ..` and run it again." Every command runs from the repo root. |
 
 ---
 

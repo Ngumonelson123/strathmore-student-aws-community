@@ -1,6 +1,6 @@
 # Hands-on Lab — From Code to Cloud
 
-Follow along on your laptop (or Codespace). Every command runs from the repo folder.
+Follow along on your laptop (or Codespace). Every command runs from the **repo root** (`strathmore-student-aws-community/`), not from inside `app/`. Got `path "app" not found`? Run `cd ..` first.
 Stuck? Raise your hand or pair with a neighbour. Each lab starts from a working state.
 
 ```
