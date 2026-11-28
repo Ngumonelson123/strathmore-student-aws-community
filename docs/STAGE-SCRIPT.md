@@ -404,7 +404,7 @@ Open GitHub → **Actions** tab → the running workflow.
 🗣 **AFTER**
 > "Look at your phones! 🎉 **'Hello Strathmore!'** From one line of code to live in the cloud, for everyone in this room, in about a minute, with **zero downtime**, **tested**, **secure**, and **without me touching a server**. And the version on your screen is the **git commit ID**, so if something breaks we know exactly which change caused it.
 >
-> This is how companies like Netflix, Safaricom and Amazon ship software, many times a day."
+> This is how modern tech teams ship software: small changes, tested automatically, deployed many times a day."
 
 **Step E: autoscale on AWS**
 
