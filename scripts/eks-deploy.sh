@@ -32,3 +32,4 @@ for _ in $(seq 1 60); do
 done
 kubectl -n "$NAMESPACE" get pods -o wide
 ok "Deployed $VERSION ->  http://$HOST   (a new NLB needs 2-3 min before DNS resolves)"
+"$ROOT_DIR/scripts/make-qr.sh" || true

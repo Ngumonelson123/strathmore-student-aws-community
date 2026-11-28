@@ -59,6 +59,9 @@ eks-url: ## Print the public EKS URL
 ecr-push: ## (Students, optional) push your image to YOUR own ECR
 	@./scripts/ecr-push.sh
 
+qr: ## Refresh docs/eks-url.txt + docs/eks-qr.png from the live EKS load balancer
+	@./scripts/make-qr.sh
+
 eks-check: ## List workshop AWS resources still running (deletes nothing)
 	@./scripts/eks-down.sh --dry-run
 

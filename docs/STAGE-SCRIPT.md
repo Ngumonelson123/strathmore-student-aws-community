@@ -29,7 +29,7 @@ Lab 7 needs a running EKS cluster and a working pipeline. Creating them takes ~2
 | 1 | Create ECR + EKS (VPC, 2 nodes, metrics-server) | `make eks-up` | ~20 min | `✔ EKS is ready` and 2 nodes `Ready` |
 | 2 | Let GitHub deploy (OIDC role + EKS access + GitHub variables) | `./scripts/github-oidc-setup.sh` | ~1 min | `✔ GitHub variables set` |
 | 3 | First deploy through the pipeline | GitHub → **Actions** → *code-to-cloud* → **Run workflow** (or push any commit) | ~1.5 min | 3 green ticks |
-| 4 | Get the public URL + make the QR code | `make use-eks && make eks-url` | — | URL opens the app with the orange **Amazon EKS** badge (a new NLB needs 2–3 min) |
+| 4 | Get the public URL + QR code (`docs/eks-qr.png`) | `make qr` | — | URL opens the app with the orange **Amazon EKS** badge (a new NLB needs 2–3 min) |
 | 5 | Pre-open console tabs for Step C | EKS → cluster → Compute · ECR → repository · EC2 → Load Balancers | — | — |
 | 6 | Screenshot the green pipeline run | (offline fallback) | — | — |
 | 7 | Reset the laptop demo, so you create the cluster live in step 2a | `./scripts/local-down.sh` | ~10 s | `kind get clusters` shows *No kind clusters found* (EKS keeps running, that's correct) |
