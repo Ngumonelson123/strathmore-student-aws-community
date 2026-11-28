@@ -18,13 +18,7 @@ step "3/5  Loading image into the cluster nodes (no registry needed locally)"
 kind load docker-image "$IMAGE_NAME:v1" --name "$KIND_CLUSTER"
 
 step "4/5  Installing metrics-server (needed for autoscaling)"
-if ! kubectl -n kube-system get deploy metrics-server >/dev/null 2>&1; then
-  kubectl apply -f "$METRICS_SERVER_URL" >/dev/null
-  # kind's kubelets use self-signed certs
-  kubectl -n kube-system patch deploy metrics-server --type=json \
-    -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]' >/dev/null
-fi
-ok "metrics-server installed"
+"$ROOT_DIR/scripts/install-metrics-server.sh"
 
 step "5/5  Deploying the app"
 ensure_namespace

@@ -123,7 +123,7 @@ docker run --rm -p 8000:8080 codetocloud-app:v1
 
 ---
 
-## ⏱ 2:34 — Lab 2: Kubernetes on your laptop (6 min)
+## ⏱ 2:34 — Lab 2: Kubernetes on your laptop, step by step (8 min)
 
 🗣 **BEFORE: what Kubernetes is**
 > "**Kubernetes** (people write it K-8-s, because there are 8 letters between the K and the s) is a system that runs and babysits containers across many machines.
@@ -132,54 +132,102 @@ docker run --rm -p 8000:8080 codetocloud-app:v1
 >
 > In real life, Kubernetes runs on many servers. Today, we'll run a **real Kubernetes cluster with 3 nodes, right on your laptop**, using a tool called **kind**, which stands for *Kubernetes IN Docker*. Each 'server' is actually a Docker container. Same Kubernetes as in production, just tiny."
 
+> **Two ways to run this lab:**
+> - **Step by step (you, on stage):** steps 2a–2e below, one concept per command.
+> - **Catch-up (students who fall behind):** `./scripts/local-up.sh` runs all of 2a–2e in one go, with the same result.
+>
+> 🗣 Say this once, at the start: *"I'll go step by step so you see every piece. If you fall behind, run `./scripts/local-up.sh` and it does all of it for you."*
+>
+> ⚙️ **Before going on stage:** run `./scripts/local-down.sh`, so you can create the cluster live in 2a. (It takes ~1 min with images cached.)
+
+### 2a · Create the cluster
+
 ⌨️ **TYPE**
 ```bash
-./scripts/local-up.sh
+kind create cluster --config k8s/kind/cluster.yaml
+kubectl get nodes
 ```
 
-🗣 **WHILE**: mine takes ~15 s (warm), theirs 3–5 min the first time
-> "While yours runs, here's what this script is doing. It's five steps, you can see them in blue:
-> 1. **Create the cluster**: 1 control plane, the 'brain', plus 2 worker nodes, the 'muscles'.
-> 2. **Build** our image.
-> 3. **Load** the image into the cluster. In the cloud we'd use a registry. Locally we just copy it in.
-> 4. Install **metrics-server**, which measures CPU. We'll need it for autoscaling.
-> 5. **Apply our YAML files**, the instructions that tell Kubernetes what we want.
+🗣 **WHILE** (~1 min for you, 3–5 min for students the first time)
+> "Open `k8s/kind/cluster.yaml` with me. It's tiny: one **control-plane** node, the brain that makes decisions, and two **worker** nodes, the muscles that run our app. And this `extraPortMappings` part says: port **30080** on the cluster is reachable on **your laptop**. Remember 30080, we'll need it in a minute.
 >
-> If yours is stuck on 'Ensuring node image', it's downloading about 1 GB over the Wi-Fi. Let it run and watch my screen. You'll catch up."
+> If yours is stuck on *'Ensuring node image'*, it's downloading about 1 GB over the Wi-Fi. Let it run and watch my screen."
 
-👀 **EXPECT**: 5 blue steps `1/5 … 5/5`, then a pod table with **2 pods on 2 different worker nodes**, and **"App is live at http://localhost:30080"**.
+👀 **EXPECT**: `codetocloud-control-plane`, `codetocloud-worker`, `codetocloud-worker2`, all `Ready`.
 
-Open **http://localhost:30080** and point at the **Live cluster map**:
+🗣 **AFTER**
+> "Three nodes, all Ready. That's a real Kubernetes cluster, the same software that runs on AWS, living inside Docker on my laptop."
 
-🗣 **AFTER: load balancing**
-> "Now open **localhost:30080**. First, look at the badge top right: it now says **'Kubernetes · kind on a laptop'**.
->
-> Now the **Live cluster map**. Your browser asks the app *'who are you?'* about once a second. Every answer says which **pod** replied and which **node** it runs on, and the page draws what it learns. That little dot flying from 'You' to the 'K8s Service' is each request. The pod that **glows** and says **'you'** is the one that answered your last request. Watch it jump between pods.
->
-> You should see **two different pod names**, sharing the work roughly 50/50. Our app is running **twice**, and Kubernetes is spreading your requests across both. That's a **Service** doing load balancing. Think of it as the receptionist who sends each customer to whichever waiter is free."
+### 2b · Give the cluster our image
 
 ⌨️ **TYPE**
 ```bash
-kubectl get nodes
+kind load docker-image codetocloud-app:v1 --name codetocloud
+```
+
+🗣 **AFTER**
+> "Remember the image we built in Lab 1? Kubernetes nodes can't see my laptop's Docker images. They're separate machines. In the cloud, we push images to a **registry** like Amazon ECR and the nodes download from there. Locally, `kind load` just copies the image straight into each node. Same idea, no internet needed."
+
+### 2c · Deploy: "run my app, 2 copies"
+
+⌨️ **TYPE**
+```bash
+kubectl create namespace codetocloud
+kubectl apply -f k8s/steps/1-deployment.yaml
 kubectl -n codetocloud get pods -o wide
 ```
 
-👀 **EXPECT**: 3 nodes `Ready`; 2 pods `Running` with different `NODE`.
-
-🗣 **AFTER**
-> "`kubectl` is how we talk to Kubernetes. `get nodes` shows our three machines: one control plane, two workers. `get pods` shows our app running as **2 pods**, and look at the NODE column: they're on **different workers**. That's deliberate. If one machine dies, the other still serves users. Don't put all your eggs in one basket."
-
-Open `k8s/base/deployment.yaml` and walk it:
-> "So how did Kubernetes know to do all that? This file. This is the most important idea of today, so listen carefully:
+🗣 **BEFORE you press Enter on the apply**: open `k8s/steps/1-deployment.yaml` and walk it
+> "This is the most important idea of today, so listen carefully:
 >
 > **We don't tell Kubernetes *how* to do things. We tell it *what we want*.** This is called **desired state**.
 > - `replicas: 2`: 'I want 2 copies running. Always.'
-> - `image:`: 'Run this container.'
+> - `image: codetocloud-app:v1`: 'Run the container we just built.'
 > - `resources:`: 'Each copy gets this much CPU and memory, no more.' So one greedy app can't starve the others.
 > - `readinessProbe` and `livenessProbe`: Kubernetes keeps poking `/readyz` and `/healthz`. *'Are you ready for customers? Are you still alive?'* If the app stops answering, Kubernetes restarts it.
-> - `topologySpreadConstraints`: 'Spread my pods across different nodes.' That's why they landed on different workers.
+> - `topologySpreadConstraints`: 'Spread my pods across different nodes.'
 >
-> Kubernetes then works day and night to make **reality match this file**. Let's test that promise."
+> A **namespace** is just a folder, so our app's things stay together."
+
+👀 **EXPECT**: 2 pods go `ContainerCreating` → `Running` (~10 s; rerun `get pods` if needed), on **different** worker nodes.
+
+🗣 **AFTER**
+> "Two pods, on **different workers**. If one machine dies, the other still serves users. Don't put all your eggs in one basket.
+>
+> But try opening the app in your browser now… nothing. Why? Our pods are running, but they're **inside** the cluster, with private IPs that change every time a pod restarts. Users need **one stable address**. That's the next step."
+
+### 2d · Expose it: one address, load balanced
+
+⌨️ **TYPE**
+```bash
+kubectl apply -f k8s/steps/2-service.yaml
+kubectl -n codetocloud get svc
+```
+
+🗣 **BEFORE**: show `k8s/steps/2-service.yaml`
+> "A **Service** is one stable address in front of all our pods. It finds them by their label, `app: codetocloud`, so it doesn't care how many pods there are or where they live. `nodePort: 30080` is the door we opened when we created the cluster."
+
+👀 **EXPECT**: `codetocloud   NodePort   …   80:30080/TCP`
+
+Open **http://localhost:30080** and point at the **Live cluster map**.
+
+🗣 **AFTER: load balancing**
+> "**Now** open **localhost:30080**. 🎉 First, look at the badge top right: it now says **'Kubernetes · kind on a laptop'**. Same image as Lab 1, but now Kubernetes is running it.
+>
+> Now the **Live cluster map**. Your browser asks the app *'who are you?'* about once a second. Every answer says which **pod** replied and which **node** it runs on, and the page draws what it learns. The little dot flying from 'You' to the 'K8s Service' is each request. The pod that **glows** and says **'you'** answered your last request. Watch it jump between the two pods.
+>
+> That's the **Service** load balancing: the receptionist sending each customer to whichever waiter is free."
+
+### 2e · Prepare for autoscaling
+
+⌨️ **TYPE**
+```bash
+./scripts/install-metrics-server.sh
+kubectl apply -f k8s/steps/3-hpa.yaml
+```
+
+🗣 **AFTER**
+> "Two last pieces, which we'll use in a few minutes. **metrics-server** is a cluster add-on that measures how much CPU each pod uses. The **HorizontalPodAutoscaler** reads those numbers and adds or removes pods. We installed it now because it needs a minute to collect data. Let's test the promise Kubernetes made us first."
 
 🆘 **IF YOUR two pods show the same NODE**: run `kubectl -n codetocloud rollout restart deploy/codetocloud`. (Spread rules apply when pods are created; scale-down never rebalances. You can say that out loud: it's a real-world lesson.)
 
@@ -187,7 +235,11 @@ Open `k8s/base/deployment.yaml` and walk it:
 | They see | Tell them |
 |---|---|
 | Stuck at `Ensuring node image` | Downloading ~1 GB on venue Wi-Fi. "Leave it running, watch my screen, it'll catch up." |
-| `failed to bind host port ... 30080` | `./scripts/local-down.sh` then rerun |
+| `failed to bind host port ... 30080` | A cluster already exists. `./scripts/local-down.sh`, then redo 2a |
+| `node(s) already exists for a cluster with the name "codetocloud"` | They already created it (e.g. at home). Skip 2a, continue at 2b |
+| `namespaces "codetocloud" already exists` | Fine, ignore it, keep going |
+| Pods stuck in `ErrImageNeverPull` / `ErrImagePull` | They skipped 2b. Run the `kind load` command, then `kubectl -n codetocloud delete pods --all` |
+| Behind / anything else broken | `./scripts/local-up.sh` does 2a–2e in one go |
 | Laptop freezes | "Delete the last `- role: worker` line in `k8s/kind/cluster.yaml`, run `./scripts/local-down.sh`, then `local-up.sh` again." Or pair up. |
 
 ---

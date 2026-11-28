@@ -1,0 +1,88 @@
+# STEP 1 — Deployment: "run my app, 2 copies, keep them healthy"
+# Teaching copy of k8s/base + k8s/overlays/local as plain YAML
+# (same result as `kubectl apply -k k8s/overlays/local`, which local-up.sh uses).
+#   kubectl apply -f k8s/steps/1-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: codetocloud
+  namespace: codetocloud
+  labels:
+    app: codetocloud
+  annotations:
+    kubernetes.io/change-cause: "release v1 (initial)"
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: codetocloud
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # add at most 1 extra pod during an update
+      maxUnavailable: 0    # never drop below desired capacity -> zero downtime
+  template:
+    metadata:
+      labels:
+        app: codetocloud
+    spec:
+      terminationGracePeriodSeconds: 20
+      # Spread replicas across nodes, so one node failing never takes the whole app down
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor        # ignore the (tainted) control-plane node
+          matchLabelKeys: [pod-template-hash]   # spread each release on its own during rollouts
+          labelSelector:
+            matchLabels:
+              app: codetocloud
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: app
+          image: codetocloud-app:v1     # the image we built and loaded into kind
+          imagePullPolicy: IfNotPresent # use the loaded copy, never pull from the internet
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # Downward API: let the app tell us where it is running
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          resources:
+            requests:          # what the scheduler reserves (and what HPA % is measured against)
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 192Mi
+          lifecycle:
+            preStop:           # keep serving 5s while the load balancer stops sending traffic
+              exec:            # -> no dropped requests during rollouts / scale-down
+                command: ["sleep", "5"]
+          readinessProbe:      # "send me traffic?"
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:       # "am I alive? if not, restart me"
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop: ["ALL"]

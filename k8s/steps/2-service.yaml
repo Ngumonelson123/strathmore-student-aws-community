@@ -1,0 +1,20 @@
+# STEP 2 — Service: "one stable address in front of all my pods" (load balancing)
+# Pods come and go and change IPs; the Service finds them by label (app: codetocloud).
+# type NodePort opens port 30080 on every node; kind maps it to http://localhost:30080
+#   kubectl apply -f k8s/steps/2-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: codetocloud
+  namespace: codetocloud
+  labels:
+    app: codetocloud
+spec:
+  type: NodePort
+  selector:
+    app: codetocloud        # send traffic to every pod with this label
+  ports:
+    - name: http
+      port: 80              # the Service's own port inside the cluster
+      targetPort: http      # the container port (8080) on each pod
+      nodePort: 30080       # the port opened on the nodes -> localhost:30080

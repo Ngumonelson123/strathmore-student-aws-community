@@ -1,0 +1,27 @@
+# STEP 3 — HorizontalPodAutoscaler: "add pods when busy, remove them when quiet"
+# Needs metrics-server (it measures CPU):  ./scripts/install-metrics-server.sh
+#   kubectl apply -f k8s/steps/3-hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  namespace: codetocloud
+  name: codetocloud
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: codetocloud
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50   # % of the 100m CPU request
+  behavior:                        # tuned so the effect is visible within a live session
+    scaleUp:
+      stabilizationWindowSeconds: 0
+    scaleDown:
+      stabilizationWindowSeconds: 30

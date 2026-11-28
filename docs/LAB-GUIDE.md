@@ -33,21 +33,41 @@ Open http://localhost:8000. "Served by pod" shows the container ID. Press `Ctrl+
 
 💡 *An image is your app plus everything it needs, packaged once and run anywhere: your laptop, CI, AWS.*
 
-## Lab 2 — Your own Kubernetes cluster (8 min)
+## Lab 2 — Your own Kubernetes cluster, step by step (8 min)
 
+> Fell behind or something broke? `./scripts/local-up.sh` does all of 2a–2e in one go.
+
+**2a · Create a 3-node cluster** (1 control plane + 2 workers, each one a Docker container)
 ```bash
-./scripts/local-up.sh
-```
-
-This creates a 3-node cluster (1 control plane + 2 workers) in Docker, loads your image and applies `k8s/`.
-Open **http://localhost:30080** and watch the **Live cluster map**: different **pods** on different **nodes** answer your requests (the glowing one answered last). That's the Service load balancing.
-
-```bash
+kind create cluster --config k8s/kind/cluster.yaml
 kubectl get nodes
-kubectl -n codetocloud get deploy,pods,svc -o wide
 ```
 
-📂 Read `k8s/base/deployment.yaml`: replicas, probes, resource requests/limits.
+**2b · Copy your image into the cluster** (in the cloud, this is a registry like Amazon ECR)
+```bash
+kind load docker-image codetocloud-app:v1 --name codetocloud
+```
+
+**2c · Deploy: "run my app, 2 copies"** (read `k8s/steps/1-deployment.yaml` first)
+```bash
+kubectl create namespace codetocloud
+kubectl apply -f k8s/steps/1-deployment.yaml
+kubectl -n codetocloud get pods -o wide
+```
+The pods are running, but you can't open them in a browser yet. They have no public address.
+
+**2d · Expose it with a Service** (one stable address, load balanced)
+```bash
+kubectl apply -f k8s/steps/2-service.yaml
+kubectl -n codetocloud get svc
+```
+Open **http://localhost:30080** and watch the **Live cluster map**: different **pods** on different **nodes** answer your requests (the glowing one answered last).
+
+**2e · Get ready for autoscaling**
+```bash
+./scripts/install-metrics-server.sh
+kubectl apply -f k8s/steps/3-hpa.yaml
+```
 
 ## Lab 3 — Break it: self-healing (3 min)
 
