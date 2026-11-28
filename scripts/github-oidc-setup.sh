@@ -91,6 +91,16 @@ aws eks associate-access-policy --cluster-name "$EKS_CLUSTER" --region "$AWS_REG
   --access-scope "type=namespace,namespaces=$NAMESPACE" >/dev/null
 
 echo
+if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
+  step "5/5  Setting GitHub repo variables (enables the deploy job)"
+  gh variable set AWS_ROLE_ARN --body "$ROLE_ARN" --repo "$REPO" >/dev/null
+  gh variable set AWS_REGION   --body "$AWS_REGION" --repo "$REPO" >/dev/null
+  gh variable set EKS_CLUSTER  --body "$EKS_CLUSTER" --repo "$REPO" >/dev/null
+  gh variable set ECR_REPO     --body "$ECR_REPO" --repo "$REPO" >/dev/null
+  ok "GitHub variables set. The next push to main deploys to EKS."
+  exit 0
+fi
+echo
 ok "Done. In GitHub: Settings -> Secrets and variables -> Actions -> Variables, add:"
 echo "    AWS_ROLE_ARN  = $ROLE_ARN"
 echo "    AWS_REGION    = $AWS_REGION"

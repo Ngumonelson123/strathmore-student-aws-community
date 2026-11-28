@@ -18,6 +18,27 @@ Keep open: this file (laptop/phone) · terminal (big font, already `clear`ed) ·
 
 ---
 
+## ☁️ BEFORE the session: prepare AWS (start ~12:00, NOT on stage)
+
+Lab 7 needs a running EKS cluster and a working pipeline. Creating them takes ~25 minutes, so it's done **before** you go on stage. On stage you only *switch* to AWS.
+
+**Order matters. Don't start with the OIDC script**: it grants GitHub access *into* the EKS cluster, so the cluster must exist first.
+
+| # | Do this | Command | Time | Done when you see |
+|---|---|---|---|---|
+| 1 | Create ECR + EKS (VPC, 2 nodes, metrics-server) | `make eks-up` | ~20 min | `✔ EKS is ready` and 2 nodes `Ready` |
+| 2 | Let GitHub deploy (OIDC role + EKS access + GitHub variables) | `./scripts/github-oidc-setup.sh Ngumonelson123/strathmore-student-aws-community` | ~1 min | `✔ GitHub variables set` |
+| 3 | First deploy through the pipeline | GitHub → **Actions** → *code-to-cloud* → **Run workflow** (or push any commit) | ~1.5 min | 3 green ticks |
+| 4 | Get the public URL + make the QR code | `make use-eks && make eks-url` | — | URL opens the app with the orange **Amazon EKS** badge (a new NLB needs 2–3 min) |
+| 5 | Pre-open console tabs for Step C | EKS → cluster → Compute · ECR → repository · EC2 → Load Balancers | — | — |
+| 6 | Screenshot the green pipeline run | (offline fallback) | — | — |
+| 7 | Reset the laptop demo, so you create the cluster live in step 2a | `./scripts/local-down.sh` | ~10 s | `kind get clusters` shows *No kind clusters found* (EKS keeps running, that's correct) |
+
+> 💡 The URL changes every time the cluster is recreated, so make the QR code **after** step 4, never earlier.
+> 💡 Check anytime what exists on AWS (deletes nothing): `make eks-check`
+
+---
+
 ## ⏱ 2:25 — Opening (3 min)
 
 🗣 **BRIDGE FROM KADIMA**
@@ -108,7 +129,23 @@ docker run --rm -p 8000:8081 codetocloud-app:v1
 >
 > Here's the key idea: **this exact image** will run on my laptop, inside GitHub's servers when we test it, and on AWS. Same box, everywhere. **Build once, run anywhere.**"
 
-⌨️ **TYPE**: `Ctrl + C` to stop.
+⌨️ **TYPE**: `Ctrl + C` to stop, then check it's really gone:
+```bash
+docker ps
+```
+
+👀 **EXPECT**: an empty list (just the header line), or only unrelated containers.
+
+🗣 **AFTER**
+> "`Ctrl + C` stopped the app, and because we started it with `--rm`, Docker also **deleted the container**. Nothing is left running. But the **image** is still there, the recipe's cooked meal, ready for the next step:"
+
+```bash
+docker images codetocloud-app
+```
+
+> "That image is exactly what we'll hand to Kubernetes next."
+
+🆘 **If a container is still running** (someone ran it with `-d`, or closed the terminal): `docker ps`, then `docker stop <container-id>`. Students who get `port is already allocated` on 8000 in a re-run have one of these left over.
 
 🗣 **BRIDGE**
 > "Now, one container is nice. But what happens if it crashes at 3 AM? Who restarts it? What if 10,000 students hit it on results day? One container can't handle that. We need something to **manage** our containers. That's Kubernetes."
@@ -399,7 +436,7 @@ kubectl -n codetocloud rollout undo deploy/codetocloud
 >
 > And here's the beautiful part: I did **not** rewrite anything for the cloud. Same Dockerfile. Same YAML. The only difference is one small folder, `k8s/overlays/eks`, which says three things: use a **real AWS load balancer** instead of a laptop port, pull the image from **Amazon ECR**, and spread pods across **Availability Zones**."
 
-**Step A: switch to AWS**
+**Step A: switch to AWS** *(the cluster was created before the session, see "BEFORE the session" at the top)*
 
 ⌨️ **TYPE**
 ```bash
@@ -524,6 +561,44 @@ kubectl -n codetocloud get hpa,pods -w
 ```bash
 kubectl config use-context kind-codetocloud
 ```
+
+---
+
+## 🧹 AFTER the session: tear everything down
+
+Do this the **same day**. EKS bills ~US$0.30/hour until it's deleted.
+
+### 1 · Stop anything still generating load
+```bash
+./scripts/load-test.sh stop                          # on whichever cluster kubectl points at
+kubectl config use-context eks-codetocloud && ./scripts/load-test.sh stop   # make sure EKS is quiet too
+```
+
+### 2 · AWS: delete all cloud resources (~15 min)
+```bash
+make eks-check      # see everything that's still running (deletes nothing)
+make eks-down       # type "codetocloud" to confirm
+```
+Deletes, in a safe order: the app and its load balancer → EKS cluster, nodes, NAT gateway, VPC → ECR repo + images → GitHub deploy role → the `AWS_ROLE_ARN` GitHub variable → local kubeconfig entry. It ends with **"ALL CLEAN"**, or lists exactly what's left.
+
+👀 **If it lists leftovers:** a NAT gateway or stack still `deleting` just needs time. Run `make eks-check` again in 5 minutes.
+
+### 3 · Local: delete the Kubernetes cluster
+```bash
+./scripts/local-down.sh             # = kind delete cluster --name codetocloud
+```
+
+### 4 · Local: remove Docker leftovers (optional, frees disk space)
+```bash
+docker ps                                            # anything still running from the workshop?
+docker stop <container-id>                           # only if something is listed
+docker rmi codetocloud-app:v1 codetocloud-app:v2     # delete the workshop images
+docker image prune -f                                # delete dangling build layers
+```
+⚠️ Don't run `docker system prune -a`: it deletes **all** your images, including Jenkins and your other projects.
+
+### 5 · Check the bill tomorrow
+AWS console → **Billing → Bills**. Charges appear with a delay. You should see a few dollars for today and nothing after.
 
 ---
 
