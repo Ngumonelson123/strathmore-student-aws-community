@@ -97,6 +97,8 @@ kubectl -n codetocloud get pods -o wide
 Open `k8s/base/deployment.yaml`:
 > "We don't tell Kubernetes *how*, we tell it *what we want*: 2 replicas, this image, check `/healthz` to know it's alive, give it this much CPU. Kubernetes makes reality match. That's **desired state**."
 
+🆘 IF YOUR two pods show the same NODE: run `kubectl -n codetocloud rollout restart deploy/codetocloud`. (Spread rules apply when pods are created; scale-down never rebalances. You can even say that out loud: it's a real-world lesson.)
+
 🆘 IF STUCK
 | They see | Tell them |
 |---|---|
@@ -117,7 +119,7 @@ kubectl -n codetocloud get pods
 kubectl -n codetocloud delete pod <paste-one-pod-name>
 kubectl -n codetocloud get pods
 ```
-👀 EXPECT: a **new pod name** with AGE of a few seconds. The browser never showed an error and a new name appears in the bars.
+👀 EXPECT: `delete` takes ~2 s to return (stay quiet, don't talk over it), then a **new pod name** with AGE `2s`. Point at that AGE: it's your punchline. The browser never showed an error and a new name appears in the bars.
 
 🗣 SAY
 > "Kubernetes saw 1 running, wanted 2, and started a new one in seconds. Nobody got paged at 3 AM. That's **self-healing**."
@@ -131,10 +133,10 @@ kubectl -n codetocloud get pods
 kubectl -n codetocloud scale deploy/codetocloud --replicas=4
 kubectl -n codetocloud get pods -o wide
 ```
-👀 EXPECT: 4 pods; the browser shows 4 names in the bars.
+👀 EXPECT: 4 pods for **~20 seconds**, then back to **2**. The autoscaler (HPA) undoes it.
 
-🗣 SAY
-> "One command, four copies. But doing this by hand at midnight isn't fun, so let's make it automatic."
+🗣 SAY **before** you press Enter (so it's a lesson, not a "bug"):
+> "One command, four copies. But watch: in a few seconds two will disappear. We have an autoscaler that owns this number, and it says traffic is low, so 2 is enough. Once an HPA manages a Deployment, *it* decides the replica count, not you. Let's see it go the other way."
 
 ---
 
@@ -174,7 +176,7 @@ kubectl -n codetocloud get hpa,pods -w
 ```bash
 ./scripts/local-release.sh v2 "#2ea44f"
 ```
-👀 EXPECT: the browser turns **green pod by pod**, version shows `v2`. The terminal ends with `successfully rolled out` and a history table: `1 <none>` / `2 release v2`.
+👀 EXPECT: the browser turns **green pod by pod**, version shows `v2`. The terminal ends with `successfully rolled out` and a history table: `1 release v1 (initial)` / `2 release v2`. Takes ~30 s: let them watch the colour flip.
 
 🗣 SAY
 > "Rolling update: Kubernetes starts one new pod, waits until it's healthy, then removes an old one. We never go below full capacity."
@@ -185,7 +187,7 @@ kubectl -n codetocloud get hpa,pods -w
 ```bash
 kubectl -n codetocloud rollout undo deploy/codetocloud
 ```
-👀 EXPECT: back to **orange v1**.
+👀 EXPECT: back to **orange v1** (~25 s). Optional flourish: `kubectl -n codetocloud rollout history deploy/codetocloud` shows `3 release v1 (initial)`. *"Kubernetes even recorded the rollback."*
 
 🗣 SAY: *"Bad deploy? One command. Your turn: release v3 in your favourite colour."* (Show the line in LAB-GUIDE.)
 

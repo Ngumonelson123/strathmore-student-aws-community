@@ -17,6 +17,8 @@ Suggested split: **Kadima 2:00–2:25** (AWS infra & architecture) → **Nelson 
 | | Get public URL, make a **QR code** for the slide | `make use-eks && make eks-url` |
 | | Local cluster warm, v1 deployed | `make use-local && make local-up` |
 | | Pre-build v2 so the release is instant | `docker build --build-arg APP_VERSION=v2 --build-arg APP_COLOR=#2ea44f -t codetocloud-app:v2 app` |
+| last thing | Reset local demo: fresh pods (one per node) + clean rollout history | `make use-local && kubectl -n codetocloud delete deploy codetocloud && ./scripts/local-up.sh` |
+| | Open & `clear` your stage terminals now (don't open new ones on stage) | |
 | | Close Slack, notifications, big apps (RAM!) | |
 | | Terminal font large, light theme, two tabs: `local` + `eks` | |
 | | Phone hotspot ready as a Wi-Fi backup | |

@@ -5,3 +5,5 @@ __pycache__/
 .env
 *.pem
 kubeconfig*
+docs/eks-url.txt
+docs/eks-qr.png

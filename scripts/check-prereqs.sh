@@ -28,7 +28,7 @@ step "Optional: AWS part"
 check "aws cli" "aws --version" no
 check "eksctl"  "eksctl version" no
 if aws sts get-caller-identity >/dev/null 2>&1; then
-  ok "AWS credentials work (account $(aws sts get-caller-identity --query Account --output text))"
+  ok "AWS credentials work"
 else
   warn "AWS credentials not configured (run 'aws configure' or 'aws sso login') - optional"
 fi

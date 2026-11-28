@@ -20,6 +20,17 @@ spec:
       labels:
         app: codetocloud
     spec:
+      terminationGracePeriodSeconds: 20
+      # Spread replicas across nodes, so one node failing never takes the whole app down
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor        # ignore the (tainted) control-plane node
+          matchLabelKeys: [pod-template-hash]   # spread each release on its own during rollouts
+          labelSelector:
+            matchLabels:
+              app: codetocloud
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -46,6 +57,10 @@ spec:
             limits:
               cpu: 250m
               memory: 192Mi
+          lifecycle:
+            preStop:           # keep serving 5s while the load balancer stops sending traffic
+              exec:            # -> no dropped requests during rollouts / scale-down
+                command: ["sleep", "5"]
           readinessProbe:      # "send me traffic?"
             httpGet:
               path: /readyz
