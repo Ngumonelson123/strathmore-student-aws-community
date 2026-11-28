@@ -39,7 +39,7 @@ spec:
           image: codetocloud-app       # real name/tag set by each overlay
           ports:
             - name: http
-              containerPort: 8080
+              containerPort: 8081
           env:
             # Downward API: let the app tell us where it is running
             - name: POD_NAME

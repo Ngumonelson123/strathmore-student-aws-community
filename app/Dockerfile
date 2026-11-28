@@ -23,6 +23,6 @@ COPY static/ static/
 RUN useradd --uid 10001 --no-create-home appuser
 USER 10001
 
-EXPOSE 8080
+EXPOSE 8081
 # Sync workers close each connection -> the browser hits a different pod on every poll.
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--access-logfile", "-", "app:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8081", "--workers", "2", "--access-logfile", "-", "app:app"]

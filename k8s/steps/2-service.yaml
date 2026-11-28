@@ -16,5 +16,5 @@ spec:
   ports:
     - name: http
       port: 80              # the Service's own port inside the cluster
-      targetPort: http      # the container port (8080) on each pod
+      targetPort: http      # the container port (8081) on each pod
       nodePort: 30080       # the port opened on the nodes -> localhost:30080

@@ -47,7 +47,7 @@ spec:
           imagePullPolicy: IfNotPresent # use the loaded copy, never pull from the internet
           ports:
             - name: http
-              containerPort: 8080
+              containerPort: 8081
           env:
             # Downward API: let the app tell us where it is running
             - name: POD_NAME

@@ -14,7 +14,7 @@ test: ## Run unit tests
 	cd app && python3 -m pytest -q
 
 run: ## Run the app in Docker only (no Kubernetes) on localhost:8000
-	docker build -t codetocloud-app:v1 app && docker run --rm -p 8000:8080 codetocloud-app:v1
+	docker build -t codetocloud-app:v1 app && docker run --rm -p 8000:8081 codetocloud-app:v1
 
 local-up: ## Create kind cluster, build & deploy v1
 	@./scripts/local-up.sh

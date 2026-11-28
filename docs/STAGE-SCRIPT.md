@@ -91,18 +91,18 @@ Open `app/Dockerfile` and walk it **line by line**:
 ⌨️ **TYPE**
 ```bash
 docker build -t codetocloud-app:v1 app
-docker run --rm -p 8000:8080 codetocloud-app:v1
+docker run --rm -p 8000:8081 codetocloud-app:v1
 ```
 
 🗣 **WHILE**: mine builds in ~2 s (cached), theirs in 10–60 s
 > "See how fast mine was? That's the layer cache I just mentioned. I've built this before, nothing changed, so Docker reused every layer. Yours is doing it for the first time, so give it a moment.
 >
-> While it builds, look at `-p 8000:8080`. The app listens on port **8080 inside** the container. The container is like its own little computer. `-p 8000:8080` opens a door: port **8000 on your laptop** goes to port 8080 inside the box."
+> While it builds, look at `-p 8000:8081`. The app listens on port **8081 inside** the container. The container is like its own little computer. `-p 8000:8081` opens a door: port **8000 on your laptop** goes to port 8081 inside the box."
 
-👀 **EXPECT**: `Listening at: http://0.0.0.0:8080`. Open **http://localhost:8000**: an orange card, "Served by pod" shows a random ID.
+👀 **EXPECT**: `Listening at: http://0.0.0.0:8081`. Open **http://localhost:8000**: an orange card, "Served by pod" shows a random ID.
 
 🗣 **AFTER**
-> "Open **localhost:8000**, not 8080. The log says 8080 because that's *inside* the box, remember the door. 🙂
+> "Open **localhost:8000**, not 8081. The log says 8081 because that's *inside* the box, remember the door. 🙂
 >
 > You should see the dashboard. Top right, the badge says **'Docker · single container'**: the app works out by itself where it's running. In the **Live cluster map** there's exactly **one** box, because we're not on Kubernetes yet. It's just one lonely container, and its name is the container ID.
 >
@@ -117,8 +117,8 @@ docker run --rm -p 8000:8080 codetocloud-app:v1
 | They see | Tell them |
 |---|---|
 | Build is slow / stuck at `pip install` | Wi-Fi. "Let it run, watch my screen meanwhile." |
-| `port is already allocated` on 8000 | "Use `-p 8001:8080` and open localhost:8001." |
-| Page doesn't load / "connection refused" | They opened the wrong port or swapped the numbers. "`-p` is **laptop : container**. Open the **left** number, `localhost:8000`. The right number must stay **8080**, where the app listens." |
+| `port is already allocated` on 8000 | "Use `-p 8001:8081` and open localhost:8001." |
+| Page doesn't load / "connection refused" | They opened the wrong port or swapped the numbers. "`-p` is **laptop : container**. Open the **left** number, `localhost:8000`. The right number must stay **8081**, where the app listens." |
 | `path "app" not found` | They're inside the `app/` folder. "Type `cd ..` and run it again." Every command runs from the repo root. |
 
 ---

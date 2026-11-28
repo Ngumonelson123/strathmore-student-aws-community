@@ -9,8 +9,11 @@
   },
   "hostRequirements": { "cpus": 4, "memory": "8gb" },
   "postCreateCommand": "bash .devcontainer/setup.sh",
-  "forwardPorts": [8080],
-  "portsAttributes": { "8080": { "label": "workshop app", "onAutoForward": "openBrowser" } },
+  "forwardPorts": [8000, 30080],
+  "portsAttributes": {
+    "8000": { "label": "app (docker run)", "onAutoForward": "openBrowser" },
+    "30080": { "label": "app (Kubernetes)", "onAutoForward": "openBrowser" }
+  },
   "customizations": {
     "vscode": { "extensions": ["ms-kubernetes-tools.vscode-kubernetes-tools", "ms-azuretools.vscode-docker"] }
   }

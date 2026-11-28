@@ -26,7 +26,7 @@ Look at `app/app.py` (a small Flask app) and `app/Dockerfile`.
 
 ```bash
 docker build -t codetocloud-app:v1 app        # code -> image
-docker run --rm -p 8000:8080 codetocloud-app:v1
+docker run --rm -p 8000:8081 codetocloud-app:v1
 ```
 
 Open http://localhost:8000. "Served by pod" shows the container ID. Press `Ctrl+C` to stop.

@@ -50,9 +50,9 @@ jobs:
         run: docker build --build-arg APP_VERSION=${GITHUB_SHA::7} -t codetocloud-app:ci app
       - name: Smoke test the container
         run: |
-          docker run -d --name smoke -p 8080:8080 codetocloud-app:ci
-          for i in $(seq 1 20); do curl -fs localhost:8080/healthz && break; sleep 1; done
-          curl -fs localhost:8080/api/info
+          docker run -d --name smoke -p 8000:8081 codetocloud-app:ci
+          for i in $(seq 1 20); do curl -fs localhost:8000/healthz && break; sleep 1; done
+          curl -fs localhost:8000/api/info
           docker stop smoke
 
   deploy:
