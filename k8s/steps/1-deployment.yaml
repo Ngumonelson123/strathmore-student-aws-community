@@ -75,12 +75,15 @@ spec:
               port: http
             initialDelaySeconds: 2
             periodSeconds: 5
+            timeoutSeconds: 2  # a busy pod may answer slowly; that's not "unready"
           livenessProbe:       # "am I alive? if not, restart me"
             httpGet:
               path: /healthz
               port: http
             initialDelaySeconds: 5
             periodSeconds: 10
+            timeoutSeconds: 3    # be patient under load...
+            failureThreshold: 5  # ...and only restart after ~50 s of silence, not 30 s
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: false
