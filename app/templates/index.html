@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From Code to Cloud · Live Cluster</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body style="--accent: {{ color }}">
+
+<header class="topbar">
+  <div class="brand">
+    {% if logo %}
+      <img class="logo" src="{{ url_for('static', filename=logo) }}" alt="Strathmore University">
+    {% else %}
+      <div class="logo-text" aria-label="Strathmore University">
+        <span class="lt-1">STRATHMORE</span><span class="lt-2">UNIVERSITY</span>
+      </div>
+    {% endif %}
+    <div class="divider"></div>
+    <div class="event">
+      <strong>AWS Student Community Day</strong>
+      <span>Cloud Infrastructure breakout</span>
+    </div>
+  </div>
+  <div class="env env-{{ environment.key }}" id="env">
+    <span class="dot"></span><span id="envLabel">{{ environment.label }}</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="kicker">From Code to Cloud</p>
+    <h1 id="message">{{ message }}</h1>
+    <div class="hero-meta">
+      <span class="pill version" id="version">{{ version }}</span>
+      <span class="muted">served by</span>
+      <code id="pod">{{ pod }}</code>
+      <span class="muted">on</span>
+      <code id="node">{{ node }}</code>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Live statistics">
+    <div class="stat"><b id="sPods">0</b><span>pods answering</span></div>
+    <div class="stat"><b id="sNodes">0</b><span>nodes</span></div>
+    <div class="stat"><b id="sReq">0</b><span>requests sent</span></div>
+    <div class="stat ok" id="errBox"><b id="sErr">0</b><span>failed requests</span></div>
+    <div class="stat"><b id="sLat">–</b><span>avg latency</span></div>
+  </section>
+
+  <section class="map card" aria-label="Live cluster map">
+    <div class="card-head">
+      <h2>Live cluster map</h2>
+      <span class="muted small">built from the answers your browser gets, every 0.7 s</span>
+    </div>
+    <div class="flow">
+      <div class="actor">
+        <div class="icon">📱</div><span>You</span>
+      </div>
+      <div class="wire"><div class="packet" id="packet"></div></div>
+      <div class="actor lb">
+        <div class="icon">⚖️</div><span id="lbLabel">Load Balancer</span>
+      </div>
+      <div class="wire short"></div>
+      <div class="nodes" id="nodes">
+        <div class="empty">Waiting for the first answer…</div>
+      </div>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-head"><h2>Who answered?</h2><span class="muted small">last 40 requests</span></div>
+      <div id="bars" class="bars"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Request log</h2><span class="muted small">newest first</span></div>
+      <ol id="log" class="log"></ol>
+    </section>
+  </div>
+
+  {% if enable_stress %}
+  <section class="card stress">
+    <div>
+      <h2>🔥 Stress test</h2>
+      <p class="muted">Each tap makes <em>your</em> phone hammer the app's <code>/load</code> endpoint for 20 seconds.
+        When enough people press it, CPU goes above 50% and the <strong>autoscaler adds pods</strong>.
+        Watch new pods appear on the map!</p>
+    </div>
+    <button id="stressBtn" class="btn" type="button">
+      <span id="stressText">Start stress test</span>
+      <span class="progress" id="stressProgress"></span>
+    </button>
+  </section>
+  {% endif %}
+</main>
+
+<footer>
+  From Code to Cloud: Building, Deploying and Scaling Modern Applications ·
+  <span class="muted">Containers · Kubernetes · Amazon EKS · GitHub Actions</span>
+</footer>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script>window.INITIAL = {{ {"pod": pod, "version": version, "color": color} | tojson }};</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

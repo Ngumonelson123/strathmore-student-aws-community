@@ -19,6 +19,7 @@ Suggested split: **Kadima 2:00–2:25** (AWS infra & architecture) → **Nelson 
 | | Pre-build v2 so the release is instant | `docker build --build-arg APP_VERSION=v2 --build-arg APP_COLOR=#2ea44f -t codetocloud-app:v2 app` |
 | last thing | Reset local demo: fresh pods (one per node) + clean rollout history | `make use-local && kubectl -n codetocloud delete deploy codetocloud && ./scripts/local-up.sh` |
 | | Open & `clear` your stage terminals now (don't open new ones on stage) | |
+| before 1st deploy | (Optional) official Strathmore logo from the organisers → `app/static/logo.svg` or `.png`, commit | see `app/static/README.md` |
 | | Close Slack, notifications, big apps (RAM!) | |
 | | Terminal font large, light theme, two tabs: `local` + `eks` | |
 | | Phone hotspot ready as a Wi-Fi backup | |

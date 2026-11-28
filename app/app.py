@@ -5,21 +5,29 @@ A tiny, stateless web app designed to make Kubernetes behaviour *visible*:
   * version + colour are baked into the image          -> rolling updates
   * /load burns CPU on demand                          -> autoscaling (HPA)
   * /healthz and /readyz                               -> probes & self-healing
+The browser page (templates/index.html + static/) turns those answers into a live
+cluster map, so a whole room can watch pods appear, die, heal and roll out.
 """
 
 import os
 import socket
 import threading
 import time
+from pathlib import Path
 
-from flask import Flask, jsonify, render_template_string, request
+from flask import Flask, jsonify, render_template, request
 
 APP_VERSION = os.getenv("APP_VERSION", "v1")
 APP_COLOR = os.getenv("APP_COLOR", "#ff9900")
 APP_MESSAGE = os.getenv("APP_MESSAGE", "Hello, AWS Student Community Day!")
 POD_NAME = os.getenv("POD_NAME", socket.gethostname())
 NODE_NAME = os.getenv("NODE_NAME", "local-machine")
+# Show the "stress test" button (set to "false" to hide it, e.g. on a public demo)
+ENABLE_STRESS = os.getenv("ENABLE_STRESS", "true").lower() == "true"
 STARTED_AT = time.time()
+
+BASE_DIR = Path(__file__).resolve().parent
+LOGO_CANDIDATES = ("logo.svg", "logo.png", "logo.webp", "logo.jpg")
 
 app = Flask(__name__)
 
@@ -34,6 +42,26 @@ def _count() -> int:
         return _requests_served
 
 
+def environment() -> dict:
+    """Work out where we are running, from the node name, so the page can say it."""
+    override = os.getenv("APP_ENV")
+    if override:
+        return {"key": "custom", "label": override}
+    if NODE_NAME.endswith(".internal") or NODE_NAME.startswith("ip-"):
+        return {"key": "eks", "label": "Amazon EKS · AWS Cloud"}
+    if NODE_NAME == "local-machine":
+        return {"key": "docker", "label": "Docker · single container"}
+    return {"key": "kind", "label": "Kubernetes · kind on a laptop"}
+
+
+def logo_file():
+    """Return the logo filename in static/ if one has been added, else None."""
+    for name in LOGO_CANDIDATES:
+        if (BASE_DIR / "static" / name).is_file():
+            return name
+    return None
+
+
 def info() -> dict:
     return {
         "message": APP_MESSAGE,
@@ -41,85 +69,22 @@ def info() -> dict:
         "color": APP_COLOR,
         "pod": POD_NAME,
         "node": NODE_NAME,
+        "environment": environment(),
         "uptime_seconds": round(time.time() - STARTED_AT, 1),
         "requests_served_by_this_pod": _count(),
     }
 
 
-PAGE = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>From Code to Cloud</title>
-<style>
-  :root { --accent: {{ color }}; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-         background:#0f1720; color:#e8edf2; min-height:100vh; display:grid; place-items:center; }
-  main { width:min(760px, 92vw); }
-  .card { background:#17212b; border-top:8px solid var(--accent); border-radius:14px; padding:28px 32px; }
-  h1 { margin:0 0 4px; font-size:1.7rem; }
-  .sub { color:#9fb0c0; margin:0 0 22px; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap:12px; }
-  .tile { background:#0f1720; border-radius:10px; padding:12px 14px; }
-  .tile b { display:block; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:#9fb0c0; }
-  .tile span { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:1rem; word-break:break-all; }
-  .ver { color: var(--accent); font-weight:700; }
-  h2 { font-size:1rem; margin:26px 0 8px; color:#9fb0c0; font-weight:600; }
-  #pods { display:flex; flex-direction:column; gap:6px; }
-  .row { display:grid; grid-template-columns: 1fr 3fr 48px; gap:10px; align-items:center;
-         font-family: ui-monospace, Menlo, Consolas, monospace; font-size:.85rem; }
-  .bar { height:12px; border-radius:6px; background: var(--accent); }
-  footer { color:#6b7d8f; font-size:.8rem; margin-top:14px; text-align:center; }
-</style></head>
-<body><main>
-  <div class="card">
-    <h1>{{ message }}</h1>
-    <p class="sub">From Code to Cloud: Building, Deploying and Scaling Modern Applications</p>
-    <div class="grid">
-      <div class="tile"><b>Version</b><span class="ver" id="ver">{{ version }}</span></div>
-      <div class="tile"><b>Served by pod</b><span id="pod">{{ pod }}</span></div>
-      <div class="tile"><b>Running on node</b><span id="node">{{ node }}</span></div>
-      <div class="tile"><b>Pod uptime</b><span id="up">-</span></div>
-    </div>
-    <h2>Which pods answered the last <span id="n">0</span> requests?</h2>
-    <div id="pods"></div>
-  </div>
-  <footer>AWS Student Community Day &middot; Strathmore University &middot; refreshes every second</footer>
-</main>
-<script>
-  const seen = []; const MAX = 30;
-  async function tick() {
-    try {
-      const r = await fetch('/api/info', {cache: 'no-store'});
-      const d = await r.json();
-      document.getElementById('ver').textContent = d.version;
-      document.getElementById('pod').textContent = d.pod;
-      document.getElementById('node').textContent = d.node;
-      document.getElementById('up').textContent = d.uptime_seconds + 's';
-      document.documentElement.style.setProperty('--accent', d.color);
-      seen.push(d.pod + ' (' + d.version + ')'); if (seen.length > MAX) seen.shift();
-      const counts = {}; seen.forEach(p => counts[p] = (counts[p] || 0) + 1);
-      document.getElementById('n').textContent = seen.length;
-      document.getElementById('pods').innerHTML = Object.entries(counts)
-        .sort((a, b) => b[1] - a[1])
-        .map(([p, c]) => `<div class="row"><span>${p.split('-').slice(-2).join('-')}</span>` +
-             `<div class="bar" style="width:${100 * c / seen.length}%"></div><span>${c}</span></div>`)
-        .join('');
-    } catch (e) { /* pod restarting or rolling out - keep polling */ }
-  }
-  tick(); setInterval(tick, 1000);
-</script>
-</body></html>"""
-
-
 @app.get("/")
 def index():
-    return render_template_string(PAGE, **info())
+    return render_template("index.html", logo=logo_file(), enable_stress=ENABLE_STRESS, **info())
 
 
 @app.get("/api/info")
 def api_info():
-    return jsonify(info())
+    resp = jsonify(info())
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.get("/healthz")
@@ -142,7 +107,7 @@ def load():
     x = 0
     while time.perf_counter() < end:
         x += 1
-    return jsonify(pod=POD_NAME, burned_ms=ms, iterations=x)
+    return jsonify(pod=POD_NAME, node=NODE_NAME, version=APP_VERSION, burned_ms=ms, iterations=x)
 
 
 if __name__ == "__main__":

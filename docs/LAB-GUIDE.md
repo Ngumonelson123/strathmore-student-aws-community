@@ -40,7 +40,7 @@ Open http://localhost:8000. "Served by pod" shows the container ID. Press `Ctrl+
 ```
 
 This creates a 3-node cluster (1 control plane + 2 workers) in Docker, loads your image and applies `k8s/`.
-Open **http://localhost:30080** and watch the bars: different **pods** answer your requests. That's the Service load balancing.
+Open **http://localhost:30080** and watch the **Live cluster map**: different **pods** on different **nodes** answer your requests (the glowing one answered last). That's the Service load balancing.
 
 ```bash
 kubectl get nodes
@@ -57,7 +57,7 @@ kubectl -n codetocloud delete pod <one-pod-name>
 kubectl -n codetocloud get pods -w        # Ctrl+C to stop watching
 ```
 
-Kubernetes notices *actual (1) ≠ desired (2)* and starts a new pod. The page never goes down.
+Kubernetes notices *actual (1) ≠ desired (2)* and starts a new pod. On the page: the dead pod greys out, a new one joins, and **failed requests stays at 0**.
 
 ## Lab 4 — Scale (3 min)
 
@@ -65,7 +65,7 @@ Kubernetes notices *actual (1) ≠ desired (2)* and starts a new pod. The page n
 kubectl -n codetocloud scale deploy/codetocloud --replicas=4
 ```
 
-Watch new pod names appear in the browser. (The autoscaler will bring it back to 2 later. That's expected.)
+Watch new pods pop onto the map. (The autoscaler will bring it back to 2 later. That's expected.)
 
 ## Lab 5 — Autoscale under load (5 min)
 

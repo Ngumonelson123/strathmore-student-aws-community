@@ -104,7 +104,7 @@ docker run --rm -p 8000:8080 codetocloud-app:v1
 🗣 **AFTER**
 > "Open **localhost:8000**, not 8080. The log says 8080 because that's *inside* the box, remember the door. 🙂
 >
-> You should see an orange page. 'Served by pod' shows a random string. That's the container's ID, because we're not on Kubernetes yet, it's just one lonely container.
+> You should see the dashboard. Top right, the badge says **'Docker · single container'**: the app works out by itself where it's running. In the **Live cluster map** there's exactly **one** box, because we're not on Kubernetes yet. It's just one lonely container, and its name is the container ID.
 >
 > Here's the key idea: **this exact image** will run on my laptop, inside GitHub's servers when we test it, and on AWS. Same box, everywhere. **Build once, run anywhere.**"
 
@@ -147,10 +147,12 @@ docker run --rm -p 8000:8080 codetocloud-app:v1
 
 👀 **EXPECT**: 5 blue steps `1/5 … 5/5`, then a pod table with **2 pods on 2 different worker nodes**, and **"App is live at http://localhost:30080"**.
 
-Open **http://localhost:30080** and point at the bars:
+Open **http://localhost:30080** and point at the **Live cluster map**:
 
 🗣 **AFTER: load balancing**
-> "Now open **localhost:30080**. Look at the bottom of the page. Every second, your browser asks the app *'who are you?'* and draws a bar for each pod that answers.
+> "Now open **localhost:30080**. First, look at the badge top right: it now says **'Kubernetes · kind on a laptop'**.
+>
+> Now the **Live cluster map**. Your browser asks the app *'who are you?'* about once a second. Every answer says which **pod** replied and which **node** it runs on, and the page draws what it learns. That little dot flying from 'You' to the 'K8s Service' is each request. The pod that **glows** and says **'you'** is the one that answered your last request. Watch it jump between pods.
 >
 > You should see **two different pod names**, sharing the work roughly 50/50. Our app is running **twice**, and Kubernetes is spreading your requests across both. That's a **Service** doing load balancing. Think of it as the receptionist who sends each customer to whichever waiter is free."
 
@@ -193,7 +195,7 @@ Open `k8s/base/deployment.yaml` and walk it:
 🗣 **BEFORE**
 > "Kubernetes promised us 2 copies, always. Let's see if it keeps its promise. I'm going to be mean and **kill one of our pods**. Imagine the server it was running on just caught fire. 🔥
 >
-> Keep one eye on the **browser**. If our app goes down, you'll see errors. Let's see."
+> Keep one eye on the **browser**, especially the **'failed requests'** counter. It's green and at **zero**. If our app goes down, that number turns red. Let's see."
 
 ⌨️ **TYPE**
 ```bash
@@ -202,12 +204,12 @@ kubectl -n codetocloud delete pod <paste-one-pod-name>
 kubectl -n codetocloud get pods
 ```
 
-👀 **EXPECT**: `delete` takes ~2 s to return. **Stay quiet, let the room watch.** Then a **new pod name** with AGE `2s`. The browser never errored, and a new name appears in the bars.
+👀 **EXPECT**: `delete` takes ~2 s to return. **Stay quiet, let the room watch.** Then a **new pod name** with AGE `2s`. On the page: the dead pod greys out with a ✕, a **'💀 Pod stopped answering'** toast, then **'🟢 New pod joined'**, and **failed requests stays at 0**. (The 💀 toast comes ~8 s later: the page waits to be sure.)
 
 🗣 **AFTER**: point at the AGE column
 > "Look at the AGE column: **two seconds**. That pod didn't exist two seconds ago.
 >
-> Here's what happened: Kubernetes looked at reality, **1 pod running**, compared it with our file, **2 pods wanted**, saw the difference, and immediately started a new one. And the browser? No errors. While the new pod was starting, the Service just sent all traffic to the surviving pod.
+> Here's what happened: Kubernetes looked at reality, **1 pod running**, compared it with our file, **2 pods wanted**, saw the difference, and immediately started a new one. And the page? Look at **failed requests: still zero, still green**. While the new pod was starting, the Service just sent all traffic to the surviving pod. On the map you can see the dead pod greyed out and the new one that replaced it.
 >
 > In the old days, a crashed server meant someone's phone ringing at 3 AM. Here, nobody even noticed. That's called **self-healing**, and it's one of the main reasons companies use Kubernetes."
 
@@ -293,8 +295,8 @@ kubectl -n codetocloud get hpa,pods -w
 ./scripts/local-release.sh v2 "#2ea44f"
 ```
 
-🗣 **WHILE** (~30 s): point at the browser as the bars change
-> "Watch the bars. See a **v2** pod appear? Now another. The orange ones are disappearing…
+🗣 **WHILE** (~30 s): point at the map as pods change colour
+> "Look: **'🚀 Rolling out v2…'** and a **green v2 pod** just appeared on the map, *next to* the orange ones. For a few seconds **both versions are live at the same time**. Now an orange one greys out… another green one appears…
 >
 > This is a **rolling update**. Kubernetes doesn't switch everything off and on. It does it **one pod at a time**:
 > 1. start one new v2 pod,
@@ -317,7 +319,7 @@ kubectl -n codetocloud get hpa,pods -w
 kubectl -n codetocloud rollout undo deploy/codetocloud
 ```
 
-👀 **EXPECT**: back to **orange v1** (~25 s), again with no errors.
+👀 **EXPECT**: **'⏪ Rolling back to v1…'**, then back to **orange v1** (~25 s), failed requests still 0.
 
 🗣 **AFTER**
 > "…**one command**, and we're back to the last good version, again without downtime. Kubernetes still has the old version's recipe, so going back is just another rolling update."
@@ -362,7 +364,7 @@ kubectl get nodes -o wide
 🗣
 > "Now scan this QR code. 📱 Keep the page open. **Your phone is now a user of our cloud application.**
 >
-> Look at your screen: the node names now say `ip-192-168-…ec2.internal`. Those are AWS servers. And look at the bars: there are two pods sharing the load from **this whole room**. Your requests travel from your phone, through the internet, to a **Network Load Balancer** in AWS, and then to one of our pods."
+> Look at the badge at the top: it's now **orange, 'Amazon EKS · AWS Cloud'**. The load balancer box says **'AWS Network LB'**, and the nodes on the map are named `ip-192-168-…`. Those are real AWS servers. Every phone in this room is drawing the same cluster from its own requests: two pods sharing the load from **this whole room**. Your requests travel from your phone, through the internet, to a **Network Load Balancer** in AWS, and then to one of our pods."
 
 **Step C: the AWS console** (tabs pre-opened)
 
@@ -406,26 +408,31 @@ Open GitHub → **Actions** tab → the running workflow.
 >
 > This is how modern tech teams ship software: small changes, tested automatically, deployed many times a day."
 
-**Step E: autoscale on AWS**
+**Step E: YOU are the traffic spike 🔥 (autoscale on AWS)**
 
 🗣 **BEFORE**
-> "One last thing. Remember the autoscaling on the laptop? Let's do it **for real, on AWS**. Keep your phones open and watch the number of bars."
+> "One last thing. On the laptop, I attacked the app with a script. This time, **you** are the attack. 😈
+>
+> Scroll down on your phone to the **🔥 Stress test** button. On three, **everyone press it together**. Your phone will hammer our app for 20 seconds. Ready? **Three, two, one… GO!**"
 
-⌨️ **TYPE**
+⌨️ **TYPE** (on your laptop, so the room sees the autoscaler react)
 ```bash
-./scripts/load-test.sh start
 kubectl -n codetocloud get hpa,pods -w
 ```
+
+> **Backup**, if not enough phones join in after ~20 s, add your own load: `./scripts/load-test.sh start` (in a second terminal tab).
 
 🗣 **WHILE** (~60 s)
 > "Same HPA file, same rule: 50% CPU, 2 to 5 pods. But now these are real cloud servers. If 5 pods weren't enough, the next step in production is to add more **EC2 machines** automatically too, using tools like Cluster Autoscaler or Karpenter. That's a topic for another day."
 
-👀 **EXPECT**: pods 2 → 5 on EKS, spread across nodes; more bars appear on the phones.
+👀 **EXPECT**: TARGETS jumps well above 50%, pods 2 → 5, spread across both nodes. On the phones: **'🟢 New pod joined'** toasts and new boxes popping onto the map. The latency number climbs, then drops as the new pods take load.
 
 🗣 **AFTER**
-> "Five pods, across two data centres, serving this whole room. Let's stop the attack."
+> "**You just did that.** This room created a traffic spike, and AWS + Kubernetes grew the app from 2 to 5 pods, across two data centres, without anyone touching anything. Look at your map: new pods appeared while you were pressing. And when the 20 seconds are over, it'll quietly shrink back.
+>
+> That's results-day traffic, handled."
 
-⌨️ **TYPE**: `Ctrl + C`, then `./scripts/load-test.sh stop`
+⌨️ **TYPE**: `Ctrl + C` (and `./scripts/load-test.sh stop` if you started the backup load)
 
 🆘 **IF STUCK**
 | Problem | Do this (calmly: "and this is exactly why we always have a plan B 😄") |
