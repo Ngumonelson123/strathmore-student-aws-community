@@ -62,8 +62,17 @@ aws iam put-role-policy --role-name "$GITHUB_ROLE_NAME" --policy-name deploy --p
 ok "policy attached"
 
 step "4/4  EKS access entry: edit rights in namespace '$NAMESPACE' only"
-aws eks create-access-entry --cluster-name "$EKS_CLUSTER" --region "$AWS_REGION" \
-  --principal-arn "$ROLE_ARN" >/dev/null 2>&1 || ok "access entry already exists"
+if aws eks describe-access-entry --cluster-name "$EKS_CLUSTER" --region "$AWS_REGION" --principal-arn "$ROLE_ARN" >/dev/null 2>&1; then
+  ok "access entry already exists"
+else
+  # a brand-new IAM role takes a few seconds to become visible to EKS -> retry
+  for i in 1 2 3 4 5 6; do
+    aws eks create-access-entry --cluster-name "$EKS_CLUSTER" --region "$AWS_REGION" \
+      --principal-arn "$ROLE_ARN" >/dev/null && break
+    [ "$i" = 6 ] && die "could not create access entry"; sleep 10
+  done
+  ok "access entry created"
+fi
 aws eks associate-access-policy --cluster-name "$EKS_CLUSTER" --region "$AWS_REGION" \
   --principal-arn "$ROLE_ARN" \
   --policy-arn arn:aws:eks::aws:cluster-access-policy/AmazonEKSEditPolicy \

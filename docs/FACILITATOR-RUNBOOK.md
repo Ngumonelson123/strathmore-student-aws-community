@@ -1,5 +1,7 @@
 # Facilitator Runbook — Nelson (DevOps & Kubernetes + AWS practical)
 
+
+> **On stage, follow [STAGE-SCRIPT.md](STAGE-SCRIPT.md)**: line-by-line say / type / expect / if-stuck. This runbook is the prep checklist and overview.
 Session: **2:00 – 3:20 PM** · "From Code to Cloud: Building, Deploying and Scaling Modern Applications"
 Suggested split: **Kadima 2:00–2:25** (AWS infra & architecture) → **Nelson 2:25–3:10** → **joint Q&A 3:10–3:20**
 
@@ -50,7 +52,7 @@ Show the diagram from the LAB-GUIDE. Put the repo URL / QR on screen. Students r
 
 ### 2:52 · To the cloud — live on EKS (13 min) — Lab 7
 1. **Show the AWS console** (EKS → cluster → Compute: 2 nodes in 2 AZs; ECR repo with images; EC2 → Load Balancers: the NLB). Tie back to Kadima's VPC/subnets talk.
-2. **QR code on screen.** Everyone opens the EKS URL on their phone. Point out EKS node names (`ip-10-…ec2.internal`).
+2. **QR code on screen.** Everyone opens the EKS URL on their phone. Point out EKS node names (`ip-192-168-….ec2.internal`).
 3. **The pipeline:** in VS Code change `APP_MESSAGE` default in `app/app.py` (e.g. "Hello Strathmore! 👋"), then
    `git commit -am "live demo" && git push`
    Open GitHub → Actions: **Test → Build → Push to ECR & deploy to EKS** (~3–4 min).
