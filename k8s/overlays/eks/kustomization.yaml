@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Amazon EKS. The image (ECR repo + git SHA tag) is injected at deploy time by
+# scripts/eks-deploy.sh or the GitHub Actions pipeline.
+resources:
+  - ../../base
+patches:
+  - target:
+      kind: Service
+      name: codetocloud
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: LoadBalancer
+      - op: add
+        path: /metadata/annotations
+        value:
+          service.beta.kubernetes.io/aws-load-balancer-type: nlb
+          service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+  - target:
+      kind: Deployment
+      name: codetocloud
+    patch: |-
+      - op: add
+        path: /spec/template/spec/topologySpreadConstraints
+        value:
+          - maxSkew: 1
+            topologyKey: topology.kubernetes.io/zone
+            whenUnsatisfiable: ScheduleAnyway
+            labelSelector:
+              matchLabels:
+                app: codetocloud

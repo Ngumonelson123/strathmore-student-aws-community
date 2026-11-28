@@ -1,0 +1,40 @@
+# eksctl cluster definition. __CLUSTER__ and __REGION__ are filled in by scripts/eks-up.sh
+# from scripts/config.sh, so the name/region live in exactly one place.
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: __CLUSTER__
+  region: __REGION__
+  tags:
+    project: aws-student-community-day
+    owner: codetocloud-workshop
+
+# EKS access entries (IAM -> Kubernetes RBAC without editing aws-auth ConfigMap)
+accessConfig:
+  authenticationMode: API_AND_CONFIG_MAP
+
+iam:
+  withOIDC: true
+
+# eksctl creates a new VPC: public + private subnets across AZs, one NAT gateway.
+vpc:
+  nat:
+    gateway: Single
+
+managedNodeGroups:
+  - name: workers
+    instanceType: t3.medium
+    desiredCapacity: 2
+    minSize: 2
+    maxSize: 3
+    volumeSize: 20
+    privateNetworking: true      # nodes live in private subnets; only the NLB is public
+    labels:
+      workload: general
+
+addons:
+  - name: vpc-cni
+  - name: coredns
+  - name: kube-proxy
+  - name: metrics-server         # powers `kubectl top` and the HPA

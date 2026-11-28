@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: codetocloud
+  labels:
+    app: codetocloud
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: codetocloud
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # add at most 1 extra pod during an update
+      maxUnavailable: 0    # never drop below desired capacity -> zero downtime
+  template:
+    metadata:
+      labels:
+        app: codetocloud
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: app
+          image: codetocloud-app       # real name/tag set by each overlay
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # Downward API: let the app tell us where it is running
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          resources:
+            requests:          # what the scheduler reserves (and what HPA % is measured against)
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 192Mi
+          readinessProbe:      # "send me traffic?"
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:       # "am I alive? if not, restart me"
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop: ["ALL"]

@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Let GitHub Actions deploy to AWS with short-lived OIDC credentials (no access keys in GitHub!).
+#   ./scripts/github-oidc-setup.sh <github-owner>/<repo>
+# Creates: IAM OIDC provider (once per account), an IAM role that only this repo's main
+# branch can assume, ECR push rights, and an EKS access entry limited to one namespace.
+source "$(dirname "$0")/config.sh"
+REPO="${1:?usage: $0 <github-owner>/<repo>}"
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+PROVIDER_ARN="arn:aws:iam::$ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"
+
+step "1/4  GitHub OIDC identity provider"
+if aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$PROVIDER_ARN" >/dev/null 2>&1; then
+  ok "already exists"
+else
+  aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com \
+    --client-id-list sts.amazonaws.com >/dev/null
+  ok "created"
+fi
+
+step "2/4  IAM role '$GITHUB_ROLE_NAME' (trusts only $REPO @ main)"
+TRUST=$(cat <<JSON
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": { "Federated": "$PROVIDER_ARN" },
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {
+      "StringEquals": {
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": "repo:$REPO:ref:refs/heads/main"
+      }
+    }
+  }]
+}
+JSON
+)
+if aws iam get-role --role-name "$GITHUB_ROLE_NAME" >/dev/null 2>&1; then
+  aws iam update-assume-role-policy --role-name "$GITHUB_ROLE_NAME" --policy-document "$TRUST"
+else
+  aws iam create-role --role-name "$GITHUB_ROLE_NAME" --assume-role-policy-document "$TRUST" >/dev/null
+fi
+ROLE_ARN=$(aws iam get-role --role-name "$GITHUB_ROLE_NAME" --query Role.Arn --output text)
+
+step "3/4  Least-privilege permissions: push to one ECR repo + describe one cluster"
+POLICY=$(cat <<JSON
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": "ecr:GetAuthorizationToken", "Resource": "*" },
+    { "Effect": "Allow",
+      "Action": ["ecr:BatchCheckLayerAvailability","ecr:BatchGetImage","ecr:CompleteLayerUpload",
+                 "ecr:InitiateLayerUpload","ecr:PutImage","ecr:UploadLayerPart","ecr:DescribeImages"],
+      "Resource": "arn:aws:ecr:$AWS_REGION:$ACCOUNT_ID:repository/$ECR_REPO" },
+    { "Effect": "Allow", "Action": "eks:DescribeCluster",
+      "Resource": "arn:aws:eks:$AWS_REGION:$ACCOUNT_ID:cluster/$EKS_CLUSTER" }
+  ]
+}
+JSON
+)
+aws iam put-role-policy --role-name "$GITHUB_ROLE_NAME" --policy-name deploy --policy-document "$POLICY"
+ok "policy attached"
+
+step "4/4  EKS access entry: edit rights in namespace '$NAMESPACE' only"
+aws eks create-access-entry --cluster-name "$EKS_CLUSTER" --region "$AWS_REGION" \
+  --principal-arn "$ROLE_ARN" >/dev/null 2>&1 || ok "access entry already exists"
+aws eks associate-access-policy --cluster-name "$EKS_CLUSTER" --region "$AWS_REGION" \
+  --principal-arn "$ROLE_ARN" \
+  --policy-arn arn:aws:eks::aws:cluster-access-policy/AmazonEKSEditPolicy \
+  --access-scope "type=namespace,namespaces=$NAMESPACE" >/dev/null
+
+echo
+ok "Done. In GitHub: Settings -> Secrets and variables -> Actions -> Variables, add:"
+echo "    AWS_ROLE_ARN  = $ROLE_ARN"
+echo "    AWS_REGION    = $AWS_REGION"
+echo "    EKS_CLUSTER   = $EKS_CLUSTER"
+echo "    ECR_REPO      = $ECR_REPO"
+echo "  or with the gh CLI:"
+echo "    gh variable set AWS_ROLE_ARN --body $ROLE_ARN --repo $REPO"
