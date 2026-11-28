@@ -185,7 +185,7 @@
   // ---------------------------------------------------------------- stress ---
   const btn = $("stressBtn");
   if (btn) {
-    const DURATION = 20000, WORKERS = 3;
+    const DURATION = 20000, WORKERS = 2;   // per phone; a full room still triggers autoscaling
     let until = 0;
     async function worker() {
       while (Date.now() < until) {
