@@ -16,7 +16,7 @@ from flask import Flask, jsonify, render_template_string, request
 
 APP_VERSION = os.getenv("APP_VERSION", "v1")
 APP_COLOR = os.getenv("APP_COLOR", "#ff9900")
-APP_MESSAGE = os.getenv("APP_MESSAGE", "Hello, AWS Student Community Day!")
+APP_MESSAGE = os.getenv("APP_MESSAGE", "Hello Strathmore! 👋 (rehearsal)")
 POD_NAME = os.getenv("POD_NAME", socket.gethostname())
 NODE_NAME = os.getenv("NODE_NAME", "local-machine")
 STARTED_AT = time.time()
