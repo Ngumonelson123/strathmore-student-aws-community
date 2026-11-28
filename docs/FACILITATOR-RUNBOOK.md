@@ -84,7 +84,12 @@ Show the diagram from the LAB-GUIDE. Put the repo URL / QR on screen. Students r
 
 ## After the session — TEAR DOWN (same day!)
 ```bash
-make eks-down        # namespace (NLB) → cluster → ECR repo → GitHub deploy role
+make eks-check       # 1. see everything that is still running (deletes nothing)
+make eks-down        # 2. type "codetocloud" to confirm, wait ~15 min
+                     #    deletes: app/NLB → orphaned LBs → EKS + nodes + NAT + VPC → ECR → IAM role
+                     #    → GitHub AWS_ROLE_ARN variable → local kubeconfig, then re-checks everything
+make eks-check       # 3. (optional) run again later: should say "Nothing to delete"
 ```
-Then check in the console: EKS clusters (none), EC2 → Load Balancers (none), VPC → NAT gateways (deleted), CloudFormation stacks `eksctl-codetocloud-*` (gone).
-`make local-down` to free the laptop.
+The script ends with **"ALL CLEAN"** or lists exactly what is left and why.
+Most common leftover: a NAT gateway still `deleting` → just rerun `make eks-check` in 5 minutes.
+`make local-down` frees the laptop. Check *Billing → Bills* the next day for peace of mind.

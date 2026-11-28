@@ -8,6 +8,7 @@ name: code-to-cloud
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']   # doc edits don't redeploy
   pull_request:
   workflow_dispatch:
 
